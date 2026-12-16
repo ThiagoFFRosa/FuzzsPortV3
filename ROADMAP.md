@@ -1,0 +1,10 @@
+# Roadmap do FUZZS OS
+
+| Escopo | Estado | Evidência ou pendência |
+| --- | --- | --- |
+| Boot, login e acesso simplificado | VALIDATED | Playwright verificou a digitação fictícia, a entrada automática, a falha de um recurso e as ações de energia no Chrome. |
+| Desktop, janelas e aplicativos | VALIDATED | Playwright abriu o explorador e os registros, navegou pelo sistema de arquivos e verificou arraste, resize e restauração em desktop. O mobile emulado usa janelas maximizadas. |
+| CORE, terminal e preferências | VALIDATED | Playwright verificou comandos, histórico, troca de personalidade, cooldown, desligamento do CRT, mudança de idioma e persistência. |
+| Capturas e dados editoriais dos projetos | PENDING | Confirmar marcas oficiais, capturas reais, tecnologias e disponibilidades ainda sem fonte, escopo implementado em MineWardrobe e situação acadêmica do perfil. |
+| Dispositivos e navegadores adicionais | PENDING | Executar validação física em celular e validar Safari e Firefox. A seção mobile do briefing termina no meio de uma instrução. |
+| Publicação em fuzzs.dev | PENDING | A distribuição estática foi compilada e verificada localmente. |

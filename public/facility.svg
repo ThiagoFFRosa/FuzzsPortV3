@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" fill="none">
+  <defs>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0v32" stroke="#99dbdb" stroke-opacity=".15"/></pattern>
+    <pattern id="grid-major" width="160" height="160" patternUnits="userSpaceOnUse"><path d="M160 0H0v160" stroke="#99dbdb" stroke-opacity=".19"/></pattern>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v7" stroke="#a1c4c3" stroke-opacity=".5"/></pattern>
+    <radialGradient id="falloff"><stop offset=".16" stop-color="white"/><stop offset="1" stop-color="#262626"/></radialGradient>
+    <mask id="mask"><rect width="1400" height="900" fill="url(#falloff)"/></mask>
+  </defs>
+  <g mask="url(#mask)">
+    <path fill="url(#grid)" d="M0 0h1400v900H0z"/><path fill="url(#grid-major)" d="M0 0h1400v900H0z"/>
+    <g transform="translate(795 421)" stroke="#78c7c4" opacity=".74">
+      <path d="M-395 0h790M0-325v650M-284-251h568v502h-568z" stroke-dasharray="6 8" stroke-opacity=".65"/>
+      <circle r="229" stroke-dasharray="2 7"/><circle r="216"/><circle r="200"/><circle r="166" stroke-dasharray="24 5 2 5"/>
+      <path d="M-153-153l-32-33m338 33 32-33M-153 153l-32 33m338-33 32 33M-216 0h36m360 0h36M0-216v36m0 360v36"/>
+      <path d="M-176-61h-95l-26 26v70l26 26h95m352-122h95l26 26v70l-26 26h-95M-61-176v-76l27-27h68l27 27v76m-122 352v76l27 27h68l27-27v-76"/>
+      <path d="M-130-134l98-43h64l98 43 48 103v62l-48 103-98 43h-64l-98-43-48-103v-62z"/>
+      <path d="M-61-61h122v122H-61zM-95 0l47-81h96l47 81-47 81h-96z" stroke-opacity=".75"/>
+      <circle r="105"/><circle r="79"/><circle r="48"/><circle r="22"/>
+      <path d="M-244-87h-35v-82l48-48h86m389 304h35v82l-48 48h-86M129-218v-37l39-40h113m-410 513v37l-39 40h-113" stroke-dasharray="3 4"/>
+      <path d="M-297-21h25v42h-25zm569 0h25v42h-25zM-21-279h42v25h-42zm0 533h42v25h-42z" fill="url(#hatch)"/>
+    </g>
+    <g stroke="#9ad8d4" opacity=".52">
+      <path d="M454 220H308l-26 26v99m759-140h100l21-21h98M529 599H333l-39 39H165m876-17h197l36 36v47"/>
+      <path d="M442 214h12v12h-12zm593-15h12v12h-12zM523 593h12v12h-12zm512 22h12v12h-12z"/>
+      <path d="M205 143h44m-22-22v44m973 602h44m-22-22v44"/>
+    </g>
+  </g>
+</svg>

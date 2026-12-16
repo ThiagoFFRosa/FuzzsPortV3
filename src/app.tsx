@@ -1,0 +1,368 @@
+import { Activity, ArrowDownUp, ChevronRight, CircleHelp, FolderOpen, LogOut, Monitor, Power, Radio, RefreshCw, Settings2, X } from 'lucide-react'
+import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { Boot, Fallback } from './boot'
+import { appIds, isProject, say, titleOf, type AppId, type WindowId } from './data'
+import { Explorer, ProjectRecord } from './explorer'
+import { AppIcon, Brand } from './graphics'
+import { loadPreferences, readStorage, windowReducer, writeStorage, type Personality, type Preferences } from './session'
+import { About, Contact, CorePanel, Recycle, Settings, Terminal } from './utilities'
+import { Window } from './window'
+
+type Phase = 'boot' | 'desktop' | 'login' | 'off' | 'shutdown' | 'fallback'
+type PowerAction = 'off' | 'restart' | 'logoff'
+type Context = { x: number; y: number; icon?: AppId }
+const entryKey = 'fuzzs.visited.v1'
+const preferencesKey = 'fuzzs.preferences.v1'
+
+function useMedia(query: string) {
+  const [matches, set] = useState(() => matchMedia(query).matches)
+  useEffect(() => {
+    const media = matchMedia(query)
+    const listener = () => set(media.matches)
+    media.addEventListener('change', listener)
+    listener()
+    return () => media.removeEventListener('change', listener)
+  }, [query])
+  return matches
+}
+
+export function App() {
+  const [prefs, setPrefs] = useState(loadPreferences)
+  const [phase, setPhase] = useState<Phase>('boot')
+  const [quick, setQuick] = useState(() => readStorage(entryKey) === '1')
+  const [windows, dispatch] = useReducer(windowReducer, [])
+  const [selected, setSelected] = useState<AppId | null>(null)
+  const [startOpen, setStartOpen] = useState(false)
+  const [context, setContext] = useState<Context | null>(null)
+  const [power, setPower] = useState<PowerAction | null>(null)
+  const [details, setDetails] = useState<AppId | 'station' | null>(null)
+  const [arranged, setArranged] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [dock, setDock] = useState(true)
+  const [now, setNow] = useState(() => new Date())
+  const [coreEvent, setCoreEvent] = useState<{ type: 'open' | 'close'; id: WindowId } | 'ready' | 'idle' | 'poke'>('ready')
+  const [angry, setAngry] = useState(false)
+  const pokes = useRef({ time: 0, count: 0 })
+  const angerTimer = useRef<number>(0)
+  const refreshTimer = useRef<number>(0)
+  const area = useRef<HTMLElement>(null)
+  const startRegion = useRef<HTMLDivElement>(null)
+  const startButton = useRef<HTMLButtonElement>(null)
+  const contextRegion = useRef<HTMLDivElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const previousFocus = useRef<HTMLElement | null>(null)
+  const activatedDesktop = useRef(false)
+  const compact = useMedia('(max-width: 720px)')
+  const coarse = useMedia('(pointer: coarse)')
+  const reduced = useMedia('(prefers-reduced-motion: reduce)')
+  const animations = prefs.animations && !reduced
+  const { locale, personality } = prefs
+  const t = (pt: string, en: string) => say(locale, pt, en)
+  const active = windows.findLast(window => !window.minimized)
+  const modal = Boolean(power || details)
+
+  const enter = useCallback(() => {
+    writeStorage(entryKey, '1')
+    setPhase('desktop')
+  }, [])
+
+  useEffect(() => {
+    writeStorage(preferencesKey, JSON.stringify(prefs))
+    document.documentElement.lang = prefs.locale === 'pt' ? 'pt-BR' : 'en'
+  }, [prefs])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    if (phase !== 'desktop' || !area.current) return
+    const element = area.current
+    const bounds = () => ({ width: element.clientWidth, height: element.clientHeight })
+    if (!activatedDesktop.current) {
+      activatedDesktop.current = true
+      if (!compact) dispatch({ type: 'open', id: 'projects', bounds: bounds() })
+    }
+    const observer = new ResizeObserver(() => dispatch({ type: 'clamp', bounds: bounds() }))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [phase, compact])
+
+  useEffect(() => {
+    if (phase !== 'desktop') return
+    let lastActivity = Date.now()
+    let idle = false
+    const markActivity = () => { lastActivity = Date.now(); idle = false }
+    const timer = window.setInterval(() => {
+      if (!idle && Date.now() - lastActivity >= 26000) { idle = true; setCoreEvent('idle') }
+    }, 3000)
+    window.addEventListener('pointermove', markActivity, { passive: true })
+    window.addEventListener('pointerdown', markActivity, { passive: true })
+    window.addEventListener('keydown', markActivity)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('pointermove', markActivity)
+      window.removeEventListener('pointerdown', markActivity)
+      window.removeEventListener('keydown', markActivity)
+    }
+  }, [phase])
+
+  useEffect(() => {
+    const onOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node) {
+        if (!startRegion.current?.contains(event.target)) setStartOpen(false)
+        if (!contextRegion.current?.contains(event.target)) setContext(null)
+      }
+    }
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (startOpen) startButton.current?.focus()
+        setStartOpen(false)
+        setContext(null)
+      }
+    }
+    window.addEventListener('pointerdown', onOutside)
+    window.addEventListener('keydown', onEscape)
+    return () => {
+      window.removeEventListener('pointerdown', onOutside)
+      window.removeEventListener('keydown', onEscape)
+    }
+  }, [startOpen])
+
+  useEffect(() => {
+    if (!modal || !dialog.current) return
+    const element = dialog.current
+    previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    element.showModal()
+    return () => {
+      if (element.open) element.close()
+      previousFocus.current?.focus()
+    }
+  }, [modal])
+
+  useEffect(() => () => {
+    window.clearTimeout(angerTimer.current)
+    window.clearTimeout(refreshTimer.current)
+  }, [])
+
+  useEffect(() => {
+    if (phase !== 'shutdown') return
+    const timer = window.setTimeout(() => setPhase('off'), animations ? 420 : 0)
+    return () => window.clearTimeout(timer)
+  }, [phase, animations])
+
+  function update(patch: Partial<Preferences>) {
+    setPrefs(current => ({ ...current, ...patch }))
+  }
+
+  function launch(id: WindowId) {
+    if (!area.current) return
+    dispatch({ type: 'open', id, bounds: { width: area.current.clientWidth, height: area.current.clientHeight } })
+    setStartOpen(false)
+    setContext(null)
+    setCoreEvent({ type: 'open', id })
+  }
+
+  function close(id: WindowId) {
+    dispatch({ type: 'close', id })
+    setCoreEvent({ type: 'close', id })
+  }
+
+  function setPersonality(value: Personality) {
+    update({ personality: value })
+    window.clearTimeout(angerTimer.current)
+    pokes.current = { time: 0, count: 0 }
+    setAngry(false)
+    setCoreEvent('ready')
+  }
+
+  function poke() {
+    if (angry) return
+    const time = Date.now()
+    const count = time - pokes.current.time < 1300 ? pokes.current.count + 1 : 1
+    pokes.current = { time, count }
+    setCoreEvent('poke')
+    if (count < 5) return
+    setAngry(true)
+    angerTimer.current = window.setTimeout(() => {
+      setAngry(false)
+      pokes.current = { time: 0, count: 0 }
+      setCoreEvent('ready')
+    }, 5000)
+  }
+
+  function resetSession() {
+    dispatch({ type: 'reset' })
+    activatedDesktop.current = false
+    setSelected(null)
+    setDock(true)
+    setArranged(false)
+    setStartOpen(false)
+    setContext(null)
+    setPersonality(personality)
+  }
+
+  function runPower(action: PowerAction) {
+    setPower(null)
+    resetSession()
+    setQuick(false)
+    setPhase(action === 'off' ? 'shutdown' : action === 'restart' ? 'boot' : 'login')
+  }
+
+  function requestPower(action: PowerAction) {
+    setStartOpen(false)
+    setPower(action)
+  }
+
+  function openContext(event: MouseEvent, icon?: AppId) {
+    event.preventDefault()
+    event.stopPropagation()
+    if (icon) setSelected(icon)
+    setStartOpen(false)
+    setContext({ x: Math.max(8, Math.min(event.clientX, innerWidth - 229)), y: Math.max(8, Math.min(event.clientY, innerHeight - 205)), icon })
+  }
+
+  function coreMessage() {
+    const amber = personality === 'AMBER'
+    if (angry) return t('Entrada repetida. O botão não precisa de supervisão.', 'Repeated input. The button does not require supervision.')
+    if (coreEvent === 'poke') return amber ? t('Interação registrada.', 'Interaction logged.') : t('Sim, eu também consigo ver você.', 'Yes, I can see you too.')
+    if (coreEvent === 'idle') return amber ? t('Estação ociosa. Monitoramento mantido.', 'Workstation idle. Monitoring continues.') : t('Ainda por aí? Salvei um lugar para você nos Projetos.', 'Still there? I saved you a place in Projects.')
+    if (typeof coreEvent === 'object') {
+      const title = titleOf(locale, coreEvent.id)
+      if (coreEvent.type === 'close') return amber ? t('Encerrado: ', 'Closed: ') + title : t('Guardei o registro de ', 'I filed the record for ') + title + '.'
+      return amber ? t('Em execução: ', 'Running: ') + title : t('Acompanhando ', 'Keeping an eye on ') + title + '.'
+    }
+    return amber ? t('Estação calibrada. Aguardando instruções.', 'Workstation calibrated. Awaiting instructions.') :
+      t('Estação operacional. Posso ajudar com os arquivos de pesquisa.', 'Workstation operational. I can help with the research files.')
+  }
+
+  const coreProps = {
+    locale, personality, angry, tracking: animations, message: coreMessage(),
+    onPoke: poke, onToggle: () => setPersonality(personality === 'BLUE' ? 'AMBER' : 'BLUE'),
+  }
+  const crtStyle = Object.fromEntries(Object.entries(prefs.effects).map(([name, value]) =>
+    ['--crt-' + name, prefs.crt ? value * prefs.intensity / 10000 : 0],
+  )) as CSSProperties
+  const time = now.toLocaleTimeString(locale === 'pt' ? 'pt-BR' : 'en-GB', { hour: '2-digit', minute: '2-digit' })
+  const date = now.toLocaleDateString(locale === 'pt' ? 'pt-BR' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const powerLabel = (action: PowerAction) => action === 'off' ? t('Desligar', 'Shut down') : action === 'restart' ? t('Reiniciar', 'Restart') : t('Encerrar sessão', 'Log off')
+
+  function renderApp(id: WindowId) {
+    if (isProject(id)) return <ProjectRecord id={id} locale={locale}/>
+    switch (id) {
+      case 'computer':
+      case 'projects': return <Explorer kind={id} locale={locale} launch={launch} compact={compact || coarse}/>
+      case 'about': return <About locale={locale}/>
+      case 'contact': return <Contact locale={locale}/>
+      case 'recycle': return <Recycle locale={locale}/>
+      case 'settings': return <Settings prefs={prefs} update={update}/>
+      case 'terminal': return <Terminal locale={locale} personality={personality} launch={launch} setPersonality={setPersonality} restart={() => requestPower('restart')}/>
+      case 'core': return <CorePanel {...coreProps}/>
+    }
+  }
+
+  return <div className={'workstation' + (animations ? '' : ' no-motion')} data-personality={personality} style={crtStyle}>
+    {(phase === 'boot' || phase === 'login') && <Boot key={phase} locale={locale} personality={personality}
+      motionEnabled={animations} quick={quick && prefs.quickBoot} manual={phase === 'login'} onReady={enter}
+      onFallback={() => setPhase('fallback')} onPower={() => requestPower('off')}/>}
+    {phase === 'fallback' && <Fallback locale={locale} restart={() => { setQuick(false); setPhase('boot') }}/>}
+    {(phase === 'off' || phase === 'shutdown') && <main className={'power-screen ' + phase}>
+      {phase === 'shutdown' ? <div className="power-line" /> : <button className="bevel" onClick={() => setPhase('boot')}><Power size={20}/>{t('Ligar estação', 'Power on workstation')}</button>}
+    </main>}
+    {phase === 'desktop' && <>
+      <header className="station-header">
+        <div className="station-brand"><Brand size={30}/><div><strong>FUZZS OS</strong><small>RESEARCH &amp; DEVELOPMENT EDITION</small></div></div>
+        <div className="header-instrument"><Activity size={15}/><span>{t('SINAL ESTÁVEL', 'SIGNAL STABLE')}</span><span className="instrument-divider"/>WS–03</div>
+      </header>
+      <main ref={area} className={'desktop wallpaper-' + prefs.wallpaper + (refreshing ? ' is-refreshing' : '')}
+        aria-label={t('Área de trabalho', 'Desktop')} onContextMenu={event => {
+          if (event.target === event.currentTarget || (event.target as HTMLElement).closest('.desktop-wallpaper')) openContext(event)
+        }} onClick={event => { if (event.target === event.currentTarget) setSelected(null) }}>
+        <div className="desktop-wallpaper" aria-hidden="true">
+          <div className="wallpaper-ident"><span>FUZZS INDUSTRIES</span><strong>WORKSTATION <b>03</b></strong><span>RESEARCH &amp; DEVELOPMENT DIVISION</span></div>
+          <div className="wallpaper-annotation"><span>FIG. 03</span> <span>{t('NÚCLEO DE SUPERVISÃO', 'SUPERVISION CORE')}</span></div>
+        </div>
+        <div className={'desktop-icons' + (arranged ? ' is-arranged' : '')}>
+          {(arranged ? [...appIds].sort((a, b) => titleOf(locale, a).localeCompare(titleOf(locale, b), locale)) : appIds)
+            .map(id => <button key={id} className="desktop-icon" aria-pressed={selected === id} onContextMenu={event => openContext(event, id)}
+              onClick={event => { setSelected(id); if (compact || coarse || event.detail === 0) launch(id) }}
+              onDoubleClick={() => { if (!compact && !coarse) launch(id) }}
+              onKeyDown={event => {
+                if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+                  event.preventDefault(); setSelected(id)
+                  const rect = event.currentTarget.getBoundingClientRect()
+                  setContext({ x: rect.right, y: Math.min(rect.top, innerHeight - 150), icon: id })
+                }
+              }}><AppIcon id={id} size={38}/><span>{titleOf(locale, id)}</span></button>)}
+        </div>
+        {!compact && dock && !windows.some(window => window.id === 'core' && !window.minimized) &&
+          <aside className="core-dock" aria-label="CORE Assistant">
+            <header><Radio size={15}/><button onClick={() => launch('core')}>CORE ASSISTANT</button><button aria-label={t('Ocultar painel do CORE', 'Hide CORE panel')} onClick={() => setDock(false)}><X size={14}/></button></header>
+            <CorePanel {...coreProps} dock />
+          </aside>}
+        {windows.map((window, layer) => <Window key={window.id} state={window} active={active === window} layer={layer + 3} compact={compact}
+          locale={locale} area={area} dispatch={dispatch} onClose={() => close(window.id)}>{renderApp(window.id)}</Window>)}
+      </main>
+      <footer className="taskbar" aria-label={t('Barra de tarefas', 'Taskbar')}>
+        <div ref={startRegion} className="start-region">
+          <button ref={startButton} className="bevel start-button" aria-expanded={startOpen} onClick={() => { setStartOpen(!startOpen); setContext(null) }}>
+            <Brand size={20}/>{t('Iniciar', 'Start')}<ChevronRight size={14}/>
+          </button>
+          {startOpen && <nav className="start-menu" aria-label={t('Menu Iniciar', 'Start menu')}>
+            <header><Brand size={23}/><strong>FUZZS OS</strong><span>3.0</span></header>
+            {(['computer', 'projects', 'about', 'terminal', 'core', 'settings', 'contact'] as const).map(id =>
+              <button key={id} onClick={() => launch(id)}><AppIcon id={id} size={22}/>{titleOf(locale, id)}</button>)}
+            <hr/>
+            <button onClick={() => requestPower('logoff')}><LogOut size={17}/>{powerLabel('logoff')}</button>
+            <button onClick={() => requestPower('restart')}><RefreshCw size={17}/>{powerLabel('restart')}</button>
+            <button onClick={() => requestPower('off')}><Power size={17}/>{powerLabel('off')}</button>
+          </nav>}
+        </div>
+        <div className="task-items">
+          {[...windows].sort((a, b) => titleOf(locale, a.id).localeCompare(titleOf(locale, b.id), locale)).map(window => <button key={window.id} className="bevel task-item" aria-pressed={window === active}
+            title={titleOf(locale, window.id)} onClick={() => dispatch({ type: 'task', id: window.id })}>
+            <AppIcon id={window.id} size={19}/><span>{titleOf(locale, window.id)}</span></button>)}
+        </div>
+        <div className="system-tray">
+          <button className="tray-core" aria-label={t('Abrir CORE Assistant', 'Open CORE Assistant')} onClick={() => launch('core')}><AppIcon id="core" size={24}/><span className="tray-mode">{personality}</span></button>
+          <button className="tray-settings" aria-label={t('Abrir configurações', 'Open settings')} onClick={() => launch('settings')}><Settings2 size={17}/></button>
+          <time title={date} dateTime={now.toISOString()}>{time}</time>
+        </div>
+      </footer>
+      {context && <div className="context-menu" ref={contextRegion} style={{ top: context.y, left: context.x }}>
+        {context.icon ? <>
+          <button onClick={() => launch(context.icon!)}><FolderOpen size={15}/>{t('Abrir', 'Open')}</button>
+          <button onClick={() => { setDetails(context.icon!); setContext(null) }}><CircleHelp size={15}/>{t('Propriedades', 'Properties')}</button>
+        </> : <>
+          <button onClick={() => {
+            setContext(null); setSelected(null); setRefreshing(true); window.clearTimeout(refreshTimer.current)
+            refreshTimer.current = window.setTimeout(() => setRefreshing(false), 180)
+          }}><RefreshCw size={15}/>{t('Atualizar', 'Refresh')}</button>
+          <button onClick={() => { setArranged(value => !value); setContext(null) }}><ArrowDownUp size={15}/>{t('Organizar ícones', 'Arrange icons')}</button>
+          <button onClick={() => launch('settings')}><Monitor size={15}/>{t('Propriedades de vídeo', 'Display properties')}</button>
+          <button onClick={() => { setDetails('station'); setContext(null) }}><CircleHelp size={15}/>{t('Sobre a estação', 'About this workstation')}</button>
+        </>}
+      </div>}
+    </>}
+    {modal && <dialog ref={dialog} className="system-dialog" aria-labelledby="dialog-title" onCancel={event => { event.preventDefault(); setPower(null); setDetails(null) }}>
+      <header className="window-title"><Brand size={16}/><h2 id="dialog-title">{power ? powerLabel(power) : details === 'station' ? t('Sobre a estação', 'About this workstation') : titleOf(locale, details!)}</h2></header>
+      <div className="dialog-body">
+        {power ? <p>{t('Confirme a ação para esta sessão da Workstation 03.', 'Confirm this action for the Workstation 03 session.')}</p> :
+          <p>{details === 'station' ? 'FUZZS OS 3.0 · Research & Development Edition · Workstation 03' : t('Aplicativo da estação FUZZS OS 3.0.', 'FUZZS OS 3.0 workstation application.')}</p>}
+        <div className="inline-actions">
+          {power && <button className="bevel external-action" onClick={() => runPower(power)}>{t('Confirmar', 'Confirm')}</button>}
+          <button className="bevel external-action" autoFocus onClick={() => { setPower(null); setDetails(null) }}>{power ? t('Cancelar', 'Cancel') : t('Fechar', 'Close')}</button>
+        </div>
+      </div>
+    </dialog>}
+    {prefs.crt && phase !== 'off' && <div aria-hidden="true" className="crt-overlay">
+      <div className="crt-scan"/><div className="crt-glass"/><div className="crt-raster"/><div className="crt-grain"/>
+      <svg className="crt-bow" viewBox="0 0 1000 650" preserveAspectRatio="none" fill="none">
+        <path d="M12 26Q13 13 26 12Q500 -1 974 12Q987 13 988 26Q1000 325 988 624Q987 637 974 638Q500 651 26 638Q13 637 12 624Q0 325 12 26Z"
+          stroke="#07161c" strokeWidth="5" vectorEffect="non-scaling-stroke"/>
+        <path d="M25 15Q500 1 975 15M14 25Q2 325 14 625" stroke="#b8d2c5" vectorEffect="non-scaling-stroke"/>
+      </svg>
+    </div>}
+  </div>
+}

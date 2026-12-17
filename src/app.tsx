@@ -1,10 +1,11 @@
 import { Activity, ArrowDownUp, ChevronRight, CircleHelp, FolderOpen, LogOut, Monitor, Power, Radio, RefreshCw, Settings2, X } from 'lucide-react'
-import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { Boot, Fallback } from './boot'
-import { appIds, isProject, say, titleOf, type AppId, type WindowId } from './data'
+import { desktopIds, gameIds, isProject, say, startIds, titleOf, type AppId, type WindowId } from './data'
 import { Explorer, ProjectRecord } from './explorer'
 import { AppIcon, Brand } from './graphics'
-import { loadPreferences, readStorage, windowReducer, writeStorage, type Personality, type Preferences } from './session'
+import { loadPreferences, readStorage, windowReducer, writeStorage, type Personality, type Preferences, type WindowState } from './session'
+import type { GameEvent } from './recreation'
 import { About, Contact, CorePanel, Recycle, Settings, Terminal } from './utilities'
 import { Window } from './window'
 
@@ -13,6 +14,9 @@ type PowerAction = 'off' | 'restart' | 'logoff'
 type Context = { x: number; y: number; icon?: AppId }
 const entryKey = 'fuzzs.visited.v1'
 const preferencesKey = 'fuzzs.preferences.v1'
+const Minesweeper = lazy(() => import('./mines'))
+const Snake = lazy(() => import('./snake'))
+const MediaPlayer = lazy(() => import('./media'))
 
 function useMedia(query: string) {
   const [matches, set] = useState(() => matchMedia(query).matches)
@@ -40,7 +44,7 @@ export function App() {
   const [refreshing, setRefreshing] = useState(false)
   const [dock, setDock] = useState(true)
   const [now, setNow] = useState(() => new Date())
-  const [coreEvent, setCoreEvent] = useState<{ type: 'open' | 'close'; id: WindowId } | 'ready' | 'idle' | 'poke'>('ready')
+  const [coreEvent, setCoreEvent] = useState<{ type: 'open' | 'close'; id: WindowId } | 'ready' | 'idle' | 'poke' | GameEvent>('ready')
   const [angry, setAngry] = useState(false)
   const pokes = useRef({ time: 0, count: 0 })
   const angerTimer = useRef<number>(0)
@@ -68,7 +72,7 @@ export function App() {
 
   useEffect(() => {
     writeStorage(preferencesKey, JSON.stringify(prefs))
-    document.documentElement.lang = prefs.locale === 'pt' ? 'pt-BR' : 'en'
+    document.documentElement.lang = prefs.locale === 'pt' ? 'pt-BR' : 'en-US'
   }, [prefs])
 
   useEffect(() => {
@@ -228,9 +232,19 @@ export function App() {
     if (angry) return t('Entrada repetida. O botão não precisa de supervisão.', 'Repeated input. The button does not require supervision.')
     if (coreEvent === 'poke') return amber ? t('Interação registrada.', 'Interaction logged.') : t('Sim, eu também consigo ver você.', 'Yes, I can see you too.')
     if (coreEvent === 'idle') return amber ? t('Estação ociosa. Monitoramento mantido.', 'Workstation idle. Monitoring continues.') : t('Ainda por aí? Salvei um lugar para você nos Projetos.', 'Still there? I saved you a place in Projects.')
+    if (coreEvent === 'mine-loss') return amber ? t('Detonação registrada. Revise a rota.', 'Detonation logged. Review your route.') :
+      t('Esse setor precisa de um pouco mais de fita de isolamento.', 'That sector could use a little more caution tape.')
+    if (coreEvent === 'mine-win') return amber ? t('Varredura concluída. Setor liberado.', 'Sweep complete. Sector cleared.') :
+      t('Setor liberado. Você tem jeito para isso.', 'Sector clear. You have a knack for this.')
+    if (coreEvent === 'snake-record') return amber ? t('Novo recorde registrado.', 'New record logged.') :
+      t('Novo recorde! Vou guardar o placar nos arquivos da estação.', 'New record! I will file the score in the workstation archive.')
     if (typeof coreEvent === 'object') {
       const title = titleOf(locale, coreEvent.id)
       if (coreEvent.type === 'close') return amber ? t('Encerrado: ', 'Closed: ') + title : t('Guardei o registro de ', 'I filed the record for ') + title + '.'
+      if (coreEvent.id === 'mines') return amber ? t('Simulação de varredura iniciada.', 'Sweep simulation initialized.') :
+        t('Tabuleiro pronto. O primeiro setor é seguro.', 'Board ready. The first sector is safe.')
+      if (coreEvent.id === 'media') return amber ? t('Subsistema audiovisual inicializado.', 'Audiovisual subsystem initialized.') :
+        t('Player pronto. O que vamos assistir?', 'Player ready. What are we watching?')
       return amber ? t('Em execução: ', 'Running: ') + title : t('Acompanhando ', 'Keeping an eye on ') + title + '.'
     }
     return amber ? t('Estação calibrada. Aguardando instruções.', 'Workstation calibrated. Awaiting instructions.') :
@@ -248,7 +262,9 @@ export function App() {
   const date = now.toLocaleDateString(locale === 'pt' ? 'pt-BR' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })
   const powerLabel = (action: PowerAction) => action === 'off' ? t('Desligar', 'Shut down') : action === 'restart' ? t('Reiniciar', 'Restart') : t('Encerrar sessão', 'Log off')
 
-  function renderApp(id: WindowId) {
+  function renderApp(window: WindowState) {
+    const { id } = window
+    const visible = !window.minimized && (!compact || active === window)
     if (isProject(id)) return <ProjectRecord id={id} locale={locale}/>
     switch (id) {
       case 'computer':
@@ -259,6 +275,15 @@ export function App() {
       case 'settings': return <Settings prefs={prefs} update={update}/>
       case 'terminal': return <Terminal locale={locale} personality={personality} launch={launch} setPersonality={setPersonality} restart={() => requestPower('restart')}/>
       case 'core': return <CorePanel {...coreProps}/>
+      case 'games': return <div className="games-folder">
+        <div className="games-address"><AppIcon id="games" size={22}/><span>C:\FUZZS\GAMES\</span></div>
+        <ul>{gameIds.map(game => <li key={game}>
+          <button className="bevel" onClick={() => launch(game)}><AppIcon id={game} size={38}/><strong>{titleOf(locale, game)}</strong></button>
+        </li>)}</ul>
+      </div>
+      case 'mines': return <Minesweeper locale={locale} visible={visible} onEvent={setCoreEvent}/>
+      case 'snake': return <Snake locale={locale} active={active === window && !startOpen && !context && !modal} onEvent={setCoreEvent}/>
+      case 'media': return <MediaPlayer locale={locale} background={!visible}/>
     }
   }
 
@@ -284,7 +309,7 @@ export function App() {
           <div className="wallpaper-annotation"><span>FIG. 03</span> <span>{t('NÚCLEO DE SUPERVISÃO', 'SUPERVISION CORE')}</span></div>
         </div>
         <div className={'desktop-icons' + (arranged ? ' is-arranged' : '')}>
-          {(arranged ? [...appIds].sort((a, b) => titleOf(locale, a).localeCompare(titleOf(locale, b), locale)) : appIds)
+          {(arranged ? [...desktopIds].sort((a, b) => titleOf(locale, a).localeCompare(titleOf(locale, b), locale)) : desktopIds)
             .map(id => <button key={id} className="desktop-icon" aria-pressed={selected === id} onContextMenu={event => openContext(event, id)}
               onClick={event => { setSelected(id); if (compact || coarse || event.detail === 0) launch(id) }}
               onDoubleClick={() => { if (!compact && !coarse) launch(id) }}
@@ -302,7 +327,9 @@ export function App() {
             <CorePanel {...coreProps} dock />
           </aside>}
         {windows.map((window, layer) => <Window key={window.id} state={window} active={active === window} layer={layer + 3} compact={compact}
-          locale={locale} area={area} dispatch={dispatch} onClose={() => close(window.id)}>{renderApp(window.id)}</Window>)}
+          locale={locale} area={area} dispatch={dispatch} onClose={() => close(window.id)}>
+          <Suspense fallback={<p className="app-loading" role="status">{t('Carregando aplicativo…', 'Loading application…')}</p>}>{renderApp(window)}</Suspense>
+        </Window>)}
       </main>
       <footer className="taskbar" aria-label={t('Barra de tarefas', 'Taskbar')}>
         <div ref={startRegion} className="start-region">
@@ -311,7 +338,7 @@ export function App() {
           </button>
           {startOpen && <nav className="start-menu" aria-label={t('Menu Iniciar', 'Start menu')}>
             <header><Brand size={23}/><strong>FUZZS OS</strong><span>3.0</span></header>
-            {(['computer', 'projects', 'about', 'terminal', 'core', 'settings', 'contact'] as const).map(id =>
+            {startIds.map(id =>
               <button key={id} onClick={() => launch(id)}><AppIcon id={id} size={22}/>{titleOf(locale, id)}</button>)}
             <hr/>
             <button onClick={() => requestPower('logoff')}><LogOut size={17}/>{powerLabel('logoff')}</button>

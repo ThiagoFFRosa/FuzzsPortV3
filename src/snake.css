@@ -1,0 +1,25 @@
+@layer apps {
+  .snake-app { min-height: 100%; padding: 9px; background: #cfd6c7; }
+  .snake-instrument { display: grid; grid-template-columns: 1fr auto auto; color: #cfebcd; background: #253b37; border: 1px solid #687e70; align-items: center; gap: clamp(7px, 3vw, 18px); padding: 5px 8px; }
+  .snake-instrument strong { font: 700 20px/1 var(--display); letter-spacing: .045em; }
+  .snake-instrument div { display: grid; gap: 1px; justify-items: end; }
+  .snake-instrument span { display: flex; align-items: center; gap: 3px; font-size: 10px; }
+  .snake-instrument output { font: bold 15px/1 var(--mono); font-variant-numeric: tabular-nums; }
+  .snake-screen { display: grid; place-items: center; margin-top: 6px; padding: 7px; border: 1px solid #677f70; background: #243a33; box-shadow: inset 1px 1px #43584d; }
+  .snake-board { position: relative; width: min(100%, 380px); border: 1px solid #73917b; touch-action: none; }
+  .snake-board canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  .snake-overlay { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; background: #132622bc; color: #e6f4de; text-align: center; }
+  .snake-overlay span { font: 700 clamp(17px, 5vw, 28px)/1 var(--display); }
+  .snake-overlay button, .snake-actions button { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 8px; color: #30453a; }
+  .snake-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 8px 1px 3px; }
+  .snake-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+  .snake-actions label { font-size: 11px; }
+  .snake-pad { display: grid; grid-template-columns: repeat(3, 33px); grid-template-rows: repeat(2, 29px); gap: 2px; margin-left: auto; }
+  .snake-pad button { display: grid; place-items: center; padding: 0; touch-action: manipulation; }
+  .snake-key-up { grid-area: 1 / 2; } .snake-key-left { grid-area: 2 / 1; }
+  .snake-key-down { grid-area: 2 / 2; } .snake-key-right { grid-area: 2 / 3; }
+  @media (pointer: coarse) {
+    .snake-pad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 43px); }
+    .snake-actions { max-width: 145px; }
+  }
+}

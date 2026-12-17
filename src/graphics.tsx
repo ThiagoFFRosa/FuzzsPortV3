@@ -26,7 +26,7 @@ export function AppIcon({ id, size = 40 }: { id: WindowId; size?: number }) {
     const Glyph = { activity: Activity, car: CarFront, sliders: SlidersHorizontal, blocks: Blocks, flask: FlaskConical }[mark] ?? Activity
     return <span className="project-icon" aria-hidden="true" style={{ width: size, height: size, backgroundColor: color }}><Glyph size={size * .59} strokeWidth={1.8} /></span>
   }
-  if (id === 'projects') return <Folder size={size} open />
+  if (id === 'projects' || id === 'games') return <Folder size={size} open={id === 'projects'} />
   if (id === 'core') return <CoreArt size={size} />
   const shape = {
     computer: <><path d="M5 5h37v28H5z" fill="#b5b8a8"/><path d="M9 9h29v19H9z" fill="#205b67"/><path d="M11 11h25v3H11z" fill="#59968e"/><path d="M16 33h14v6H16zM10 39h28v4H10z" fill="#d6ceb2"/><path d="M30 30h7" stroke="#5bbcad"/><path d="M13 21h6m-6 3h12" stroke="#a4d3c4"/></>,
@@ -35,6 +35,9 @@ export function AppIcon({ id, size = 40 }: { id: WindowId; size?: number }) {
     terminal: <><path d="M4 8h40v33H4z" fill="#a9b4ac"/><path d="M8 15h32v22H8z" fill="#172d2c"/><path d="M8 12h24" stroke="#edf4d8"/><path d="m12 20 6 4-6 4m9 1h9" fill="none" stroke="#9cddb0" strokeWidth="2"/></>,
     settings: <><path d="m19 5 10 0 2 7 6-2 6 7-4 6 4 6-6 8-7-2-2 7H18l-2-7-7 2-5-8 4-6-4-6 6-7 7 2z" fill="#adbeac"/><circle cx="24" cy="24" r="9" fill="#34666a"/><circle cx="24" cy="24" r="4" fill="#e1e6c7"/></>,
     recycle: <><path d="m11 15 4 26h18l4-26z" fill="#a4b5ac"/><path d="M8 12h32v5H8zM17 8h14v4H17z" fill="#dce5ce"/><path d="M18 21l2 15m10-15-2 15m-4-15v15" stroke="#54766f"/></>,
+    mines: <><path d="M5 5h38v38H5z" fill="#babca9"/><path d="M8 8h31v31H8z" fill="#e5e7cf"/><path d="M24 13v22m-11-11h22m-19-8 16 16m0-16L16 32" stroke="#354744" strokeWidth="2.6"/><circle cx="24" cy="24" r="8" fill="#354744"/><circle cx="21" cy="21" r="2" fill="#e5e7cf"/></>,
+    snake: <><path d="M4 7h40v34H4z" fill="#aab8a9"/><path d="M8 11h32v25H8z" fill="#1e3734"/><path d="M29 18H16v11h17" fill="none" stroke="#a9d78d" strokeWidth="4" strokeLinecap="square"/><path d="M34 17h3v3h-3z" fill="#e0b874" stroke="none"/></>,
+    media: <><path d="M4 6h40v36H4z" fill="#adbdad"/><path d="M8 10h32v21H8z" fill="#233f45"/><path d="m20 14 10 6.5L20 27z" fill="#a5d8d1" stroke="none"/><path d="M9 36h18m5 0h6" stroke="#395f5a" strokeWidth="2"/><path d="M10 12h7" stroke="#7da8a6"/></>,
   }[id]
   return <svg width={size} height={size} viewBox="0 0 48 48" stroke="#394843" strokeWidth="1.35" strokeLinejoin="round" aria-hidden="true">{shape}</svg>
 }

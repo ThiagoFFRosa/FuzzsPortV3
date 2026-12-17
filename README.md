@@ -13,6 +13,27 @@ npm run dev
 
 Abra a URL exibida pelo Vite. Português é o idioma inicial. O idioma, a aparência e os efeitos são ajustáveis em Configurações.
 
+## Jogos e mídia
+
+Abra **Jogos** no desktop ou no menu Iniciar para acessar Campo Minado e Cobrinha. O Campo Minado aceita clique direito, tecla F ou toque longo para colocar bandeiras. Na Cobrinha, use setas, WASD, o controle direcional ou deslize no tabuleiro. O jogo pausa ao perder o foco. Recordes e preferências ficam no navegador.
+
+O **FUZZS Media Player** abre vídeos do dispositivo e vídeos cadastrados na estação. Ao selecionar um arquivo local, o navegador reproduz o arquivo no dispositivo e libera a referência quando ele é substituído ou quando o player fecha. A opção **Reproduzir minimizado** mantém a reprodução em segundo plano e começa desativada.
+
+Para cadastrar um vídeo na biblioteca, coloque o MP4 ou WebM em `public/media/videos/` e adicione uma entrada a `mediaLibrary` em `src/media-library.ts`.
+
+~~~ts
+{
+  id: 'tour',
+  title: 'Visita à estação',
+  description: 'Apresentação da Workstation 03',
+  path: '/media/videos/tour.webm',
+  thumbnail: '/media/videos/tour.jpg',
+  category: 'Demonstrações',
+}
+~~~
+
+`description` e `thumbnail` são opcionais. Use um ID único e um codec compatível com os navegadores desejados. A biblioteca começa vazia.
+
 ## Verificar a distribuição
 
 ~~~sh

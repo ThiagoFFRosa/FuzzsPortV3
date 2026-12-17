@@ -1,0 +1,35 @@
+@layer apps {
+  .media-player { display: flex; flex-direction: column; height: 100%; min-height: 235px; background: #cbd3c4; color: #293f37; }
+  .media-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px; }
+  .media-toolbar button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; min-height: 32px; font-size: 12px; }
+  .media-background { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 3px; }
+  .media-stage { position: relative; flex: 1; display: grid; min-height: 56px; margin-inline: 5px; background: #101516; border: 1px solid #63776d; }
+  .media-stage video { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+  .media-library { position: absolute; inset: 0; overflow-y: auto; padding: 10px; background: #202f2f; color: #dbeadb; }
+  .media-library header { display: flex; align-items: center; gap: 7px; border-bottom: 1px solid #5e7970; padding-bottom: 6px; }
+  .media-library header button { margin-inline-start: auto; display: grid; place-items: center; padding: 2px; min-height: 26px; min-width: 29px; color: #263e35; }
+  .media-library p { max-width: 45ch; font-size: 13px; line-height: 1.5; }
+  .media-library ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; }
+  .media-library li button { display: flex; align-items: center; gap: 7px; width: 100%; padding: 5px; text-align: left; color: #263e35; }
+  .media-library li img { width: 56px; height: 36px; object-fit: cover; }
+  .media-library li button > span { display: grid; gap: 2px; }
+  .media-library small { color: #40584b; }
+  .media-error { z-index: 1; align-self: end; margin: 8px; padding: 7px; color: #fff1df; border: 1px solid #9d7666; background: #523a34; font-size: 12px; }
+  .media-console { padding: 5px 7px 7px; }
+  .media-file-name { display: flex; align-items: center; gap: 6px; padding: 3px 6px; color: #dbe6d7; background: #354b47; border: 1px solid #6c8276; min-height: 25px; font-size: 12px; }
+  .media-file-name span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .media-timeline { display: flex; align-items: center; gap: 6px; margin: 3px 0; font: 11px var(--mono); font-variant-numeric: tabular-nums; }
+  .media-timeline input { flex: 1; min-width: 0; }
+  .media-console input { accent-color: #326b60; min-height: 28px; }
+  .media-controls, .media-volume, .media-transport { display: flex; align-items: center; gap: 4px; }
+  .media-controls { justify-content: space-between; }
+  .media-controls button { display: grid; place-items: center; width: 35px; height: 32px; padding: 0; }
+  .media-volume input { width: clamp(44px, 15vw, 94px); }
+  .media-player:fullscreen { width: 100%; height: 100%; }
+  .media-player:fullscreen .media-stage { margin: 0; }
+  @media (pointer: coarse) {
+    .media-controls button { width: 40px; height: 40px; }
+    .media-console input { min-height: 38px; }
+    .media-toolbar button { min-height: 38px; }
+  }
+}

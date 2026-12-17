@@ -10,6 +10,8 @@ web
 
 Portfólio de Thiago Felipe Ferreira Rosa em uma estação de pesquisa e desenvolvimento fictícia. Projetos, perfil e contato fazem parte dos arquivos e aplicativos da estação. FuzControl recebe o destaque comercial e o link público oficial.
 
+Campo Minado e Cobrinha fazem parte da pasta Jogos. O FUZZS Media Player reproduz arquivos da biblioteca estática e arquivos locais selecionados pelo visitante.
+
 ## Stack
 
 React, TypeScript, Vite, Motion, Lucide, CSS customizado, SVG, LocalStorage, Vitest e Playwright. A distribuição é estática.

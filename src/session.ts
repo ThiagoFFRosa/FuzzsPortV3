@@ -22,8 +22,11 @@ export function clampFrame(frame: Frame, bounds: Bounds): Frame {
 
 export function initialWindow(id: WindowId, bounds: Bounds, offset = 0): WindowState {
   const projectExplorer = id === 'projects'
-  const width = projectExplorer ? 758 : id === 'core' ? 430 : 665
-  const height = projectExplorer ? 499 : 478
+  const sizes: Partial<Record<WindowId, [number, number]>> = {
+    projects: [758, 499], core: [430, 478], games: [416, 278],
+    mines: [540, 540], snake: [510, 570], media: [685, 505],
+  }
+  const [width, height] = sizes[id] ?? [665, 478]
   const x = projectExplorer ? Math.round(bounds.width * .145) : Math.round((bounds.width - width) / 2) + offset
   const y = projectExplorer ? Math.round(bounds.height * .13) : Math.round((bounds.height - height) / 2) + offset
   return { id, frame: clampFrame({ width, height, x, y }, bounds), minimized: false, maximized: false }

@@ -12,9 +12,15 @@ export const applications = {
   core: ['CORE Assistant', 'CORE Assistant'],
   settings: ['Configurações', 'Settings'],
   recycle: ['Lixeira', 'Recycle Bin'],
+  games: ['Jogos', 'Games'],
+  mines: ['Campo Minado', 'Minesweeper'],
+  snake: ['Cobrinha', 'Snake'],
+  media: ['FUZZS Media Player', 'FUZZS Media Player'],
 } as const
 export type AppId = keyof typeof applications
-export const appIds = Object.keys(applications) as AppId[]
+export const gameIds = ['mines', 'snake'] as const satisfies readonly AppId[]
+export const desktopIds = ['computer', 'projects', 'about', 'contact', 'terminal', 'core', 'settings', 'recycle', 'games', 'media'] as const satisfies readonly AppId[]
+export const startIds = ['computer', 'projects', 'about', 'terminal', 'core', 'settings', 'contact', 'games', ...gameIds, 'media'] as const satisfies readonly AppId[]
 
 interface Project {
   name: string

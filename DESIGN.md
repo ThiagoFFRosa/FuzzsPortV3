@@ -7,3 +7,4 @@ O visitante entra em uma estação industrial de pesquisa. A prioridade comercia
 - Janelas e controles têm bordas em relevo, divisórias e estados de foco. Os identificadores dos projetos são emblemas provisórios enquanto as marcas oficiais estiverem indisponíveis.
 - O CRT combina uma moldura curva, vinheta, separação de cor nas bordas, reflexo, brilho, granulação estática e linhas de varredura. As camadas ficam acima da estação e permitem a passagem de eventos de ponteiro.
 - Em telas estreitas, os atalhos formam uma grade, as janelas usam a área inteira entre o cabeçalho e a barra de tarefas e os aplicativos abrem com um toque.
+- Campo Minado usa controles em relevo, mostradores digitais e um CORE no botão de reinício. Cobrinha usa uma matriz escura com pixels nítidos. O Media Player combina uma área preta de reprodução com controles industriais da estação.

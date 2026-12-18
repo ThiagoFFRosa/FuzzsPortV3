@@ -103,6 +103,8 @@
     grid-auto-flow: column;
     grid-template-rows: repeat(10, minmax(57px, 1fr));
     max-height: calc(100% - 54px);
+    max-width: calc(100% - 52px);
+    overflow: auto;
     align-content: start;
   }
   .desktop-icon {
@@ -449,7 +451,7 @@
     .wallpaper-ident strong { font-size: 38px; }
     .wallpaper-ident > span { font-size: 9px; }
     .wallpaper-annotation { display: none; }
-    .desktop-icons { inset: 21px 14px auto; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-flow: row; gap: 4px; }
+    .desktop-icons { inset: 21px 14px auto; max-width: none; max-height: calc(100% - 48px); grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-flow: row; gap: 4px; }
     .desktop-icon { width: auto; min-width: 0; min-height: 77px; font-size: 10px; padding: 4px 2px; }
     .desktop-icon svg { width: 36px; height: 36px; }
     .taskbar { gap: 4px; padding: 4px; }

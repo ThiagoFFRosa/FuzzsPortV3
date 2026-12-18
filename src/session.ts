@@ -25,6 +25,7 @@ export function initialWindow(id: WindowId, bounds: Bounds, offset = 0): WindowS
   const sizes: Partial<Record<WindowId, [number, number]>> = {
     projects: [758, 499], core: [430, 478], games: [416, 278],
     mines: [540, 540], snake: [510, 570], media: [685, 505],
+    admin: [790, 590],
   }
   const [width, height] = sizes[id] ?? [665, 478]
   const x = projectExplorer ? Math.round(bounds.width * .145) : Math.round((bounds.width - width) / 2) + offset

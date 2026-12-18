@@ -1,4 +1,4 @@
-import { Activity, Blocks, CarFront, FlaskConical, SlidersHorizontal } from 'lucide-react'
+import { Activity, Blocks, CarFront, File, FlaskConical, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 import { getProject, isProject, type WindowId } from './data'
 import type { Personality } from './session'
@@ -23,11 +23,13 @@ export function Folder({ size = 40, open = false }: { size?: number; open?: bool
 export function AppIcon({ id, size = 40 }: { id: WindowId; size?: number }) {
   if (isProject(id)) {
     const { mark, color } = getProject(id)
-    const Glyph = { activity: Activity, car: CarFront, sliders: SlidersHorizontal, blocks: Blocks, flask: FlaskConical }[mark] ?? Activity
+    const Glyph = { activity: Activity, car: CarFront, sliders: SlidersHorizontal, blocks: Blocks, flask: FlaskConical, document: File }[mark]
     return <span className="project-icon" aria-hidden="true" style={{ width: size, height: size, backgroundColor: color }}><Glyph size={size * .59} strokeWidth={1.8} /></span>
   }
   if (id === 'projects' || id === 'games') return <Folder size={size} open={id === 'projects'} />
   if (id === 'core') return <CoreArt size={size} />
+  if (id === 'admin') return <AppIcon id="settings" size={size}/>
+  if (id.startsWith('asset:') || id.startsWith('project:')) return <Folder size={size}/>
   const shape = {
     computer: <><path d="M5 5h37v28H5z" fill="#b5b8a8"/><path d="M9 9h29v19H9z" fill="#205b67"/><path d="M11 11h25v3H11z" fill="#59968e"/><path d="M16 33h14v6H16zM10 39h28v4H10z" fill="#d6ceb2"/><path d="M30 30h7" stroke="#5bbcad"/><path d="M13 21h6m-6 3h12" stroke="#a4d3c4"/></>,
     about: <><path d="M7 10h32v32H7z" fill="#bd8a46"/><path d="M12 5h28v33H12z" fill="#eee0aa"/><path d="M17 12h11v13H17z" fill="#768f8c"/><path d="M20 17c0-4 5-4 5 0s-5 4-5 0zm-1 6c0-3 7-3 7 0" stroke="#dce6d0"/><path d="M17 29h17m-17 4h14m-3-19h7m-7 6h7" stroke="#857144"/></>,
@@ -38,7 +40,7 @@ export function AppIcon({ id, size = 40 }: { id: WindowId; size?: number }) {
     mines: <><path d="M5 5h38v38H5z" fill="#babca9"/><path d="M8 8h31v31H8z" fill="#e5e7cf"/><path d="M24 13v22m-11-11h22m-19-8 16 16m0-16L16 32" stroke="#354744" strokeWidth="2.6"/><circle cx="24" cy="24" r="8" fill="#354744"/><circle cx="21" cy="21" r="2" fill="#e5e7cf"/></>,
     snake: <><path d="M4 7h40v34H4z" fill="#aab8a9"/><path d="M8 11h32v25H8z" fill="#1e3734"/><path d="M29 18H16v11h17" fill="none" stroke="#a9d78d" strokeWidth="4" strokeLinecap="square"/><path d="M34 17h3v3h-3z" fill="#e0b874" stroke="none"/></>,
     media: <><path d="M4 6h40v36H4z" fill="#adbdad"/><path d="M8 10h32v21H8z" fill="#233f45"/><path d="m20 14 10 6.5L20 27z" fill="#a5d8d1" stroke="none"/><path d="M9 36h18m5 0h6" stroke="#395f5a" strokeWidth="2"/><path d="M10 12h7" stroke="#7da8a6"/></>,
-  }[id]
+  }[id as Exclude<import('./data').AppId, 'projects' | 'games' | 'core'>]
   return <svg width={size} height={size} viewBox="0 0 48 48" stroke="#394843" strokeWidth="1.35" strokeLinejoin="round" aria-hidden="true">{shape}</svg>
 }
 

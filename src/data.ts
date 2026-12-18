@@ -22,9 +22,10 @@ export const gameIds = ['mines', 'snake'] as const satisfies readonly AppId[]
 export const desktopIds = ['computer', 'projects', 'about', 'contact', 'terminal', 'core', 'settings', 'recycle', 'games', 'media'] as const satisfies readonly AppId[]
 export const startIds = ['computer', 'projects', 'about', 'terminal', 'core', 'settings', 'contact', 'games', ...gameIds, 'media'] as const satisfies readonly AppId[]
 
+export const projectMarks = ['activity', 'car', 'sliders', 'blocks', 'flask', 'document'] as const
 interface Project {
   name: string
-  mark: string
+  mark: (typeof projectMarks)[number]
   color: string
   category: Phrase
   blurb: Phrase
@@ -90,7 +91,11 @@ export const projects = {
 export type ProjectId = keyof typeof projects
 export const projectIds = Object.keys(projects) as ProjectId[]
 export const getProject = (id: ProjectId): Project => projects[id]
-export type WindowId = AppId | ProjectId
+export type WindowId = AppId | ProjectId | `project:${string}` | `asset:${string}` | 'admin'
 export const isProject = (id: WindowId): id is ProjectId => Object.hasOwn(projects, id)
-export const titleOf = (locale: Locale, id: WindowId) => isProject(id) ? projects[id].name : read(locale, applications[id])
+export const titleOf = (locale: Locale, id: WindowId) => {
+  if (isProject(id)) return projects[id].name
+  if (id === 'admin') return say(locale, 'Painel de Controle Administrativo', 'Administrator Control Panel')
+  return Object.hasOwn(applications, id) ? read(locale, applications[id as AppId]) : id
+}
 export const contact = { email: 'contato@fuzzs.dev', github: 'https://github.com/ThiagoFFRosa' }

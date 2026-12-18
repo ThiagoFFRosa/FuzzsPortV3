@@ -1,6 +1,7 @@
 import { ArrowUpRight, AtSign, Copy, Github, Radio, RotateCcw, Send } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { contact, projectIds, getProject, say, type Locale, type WindowId } from './data'
+import { contact, say, type Locale, type WindowId } from './data'
+import { useContent } from './cms'
 import { AppIcon, CoreArt } from './graphics'
 import { defaults, effects, presets, type Effect, type Personality, type Preferences, type Preset } from './session'
 
@@ -52,6 +53,7 @@ export function Terminal({ locale, personality, launch, setPersonality, restart 
   locale: Locale; personality: Personality; launch: (id: WindowId) => void;
   setPersonality: (value: Personality) => void; restart: () => void
 }) {
+  const { content } = useContent()
   const [lines, setLines] = useState<string[]>([])
   const [input, setInput] = useState('')
   const [history, setHistory] = useState<string[]>([])
@@ -77,8 +79,10 @@ export function Terminal({ locale, personality, launch, setPersonality, restart 
       case 'help': response = 'help  clear  dir  ls  projects  about  contact  status  whoami  version  date  time  core  blue  amber  reboot'; break
       case 'dir':
       case 'ls': response = 'Projects · Research · Personnel · System · Archive'; break
-      case 'projects': launch('projects'); response = projectIds.map(id => getProject(id).name).join(' · '); break
-      case 'about': launch('about'); response = 'Thiago Felipe Ferreira Rosa'; break
+      case 'projects': launch('projects'); response = content.apps.some(app => app.id === 'projects' && app.enabled)
+        ? content.projects.map(project => project.name).join(' · ') : t('Aplicativo indisponível.', 'Application unavailable.'); break
+      case 'about': launch('about'); response = content.apps.some(app => app.id === 'about' && app.enabled)
+        ? content.profile.name : t('Aplicativo indisponível.', 'Application unavailable.'); break
       case 'contact': launch('contact'); response = contact.email; break
       case 'status': response = 'FACILITY STATUS: OPERATIONAL / MAINTENANCE STATUS: QUESTIONABLE'; break
       case 'whoami': response = 'FUZZS · WORKSTATION 03'; break
@@ -123,7 +127,11 @@ const effectLabels: Record<Effect, [string, string]> = {
   noise: ['Ruído', 'Noise'],
 }
 
-export function Settings({ prefs, update }: { prefs: Preferences; update: (patch: Partial<Preferences>) => void }) {
+export function Settings({ prefs, update, wallpaper, chooseWallpaper }: {
+  prefs: Preferences; update: (patch: Partial<Preferences>) => void;
+  wallpaper?: string | null; chooseWallpaper?: (value: string | null) => void;
+}) {
+  const { content } = useContent()
   const [tab, setTab] = useState<'display' | 'effects' | 'core' | 'access'>('display')
   const t = (pt: string, en: string) => say(prefs.locale, pt, en)
   const tabs = { display: t('Aparência', 'Appearance'), effects: t('Efeitos CRT', 'CRT effects'), core: 'CORE', access: t('Acessibilidade e idioma', 'Accessibility & language') }
@@ -133,10 +141,15 @@ export function Settings({ prefs, update }: { prefs: Preferences; update: (patch
     </nav>
     <div className="settings-panel">
       {tab === 'display' && <><h3>{t('Papel de parede', 'Wallpaper')}</h3><div className="wallpaper-options">
-        {(['schematic', 'graphite', 'signal'] as const).map(value => <button key={value} className="bevel" aria-pressed={prefs.wallpaper === value} onClick={() => update({ wallpaper: value })}>
+        {(['schematic', 'graphite', 'signal'] as const).map(value => <button key={value} className="bevel" disabled={!content.system.visitorWallpapers} aria-pressed={!wallpaper && prefs.wallpaper === value} onClick={() => { chooseWallpaper?.(null); update({ wallpaper: value }) }}>
           <span className={'wallpaper-swatch wallpaper-' + value} />{value === 'schematic' ? t('Planta técnica', 'Schematic') : value === 'graphite' ? t('Grafite', 'Graphite') : t('Sinal', 'Signal')}
         </button>)}
-      </div></>}
+      </div>{content.system.visitorWallpapers && chooseWallpaper && content.wallpapers.length > 0 && <label className="cms-choice">
+        {t('Biblioteca de wallpapers', 'Wallpaper library')} <select value={wallpaper ?? ''} onChange={event => chooseWallpaper(event.target.value || null)}>
+          <option value="">{t('Original', 'Original')}</option>
+          {content.wallpapers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label>}</>}
       {tab === 'effects' && <><div className="settings-line"><label><input type="checkbox" checked={prefs.crt} onChange={event => update({ crt: event.target.checked, intensity: prefs.intensity || defaults.intensity })} /> {t('Ativar CRT', 'Enable CRT')}</label>
         <div className="presets" aria-label={t('Presets de vídeo', 'Display presets')}>{(Object.keys(presets) as Preset[]).map(preset => <button key={preset} className="bevel" aria-pressed={prefs.crt === presets[preset].crt && prefs.intensity === presets[preset].intensity && effects.every(effect => prefs.effects[effect] === presets[preset].effects[effect])} onClick={() => update(presets[preset])}>{preset}</button>)}</div>
       </div>

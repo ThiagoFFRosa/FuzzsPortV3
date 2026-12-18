@@ -5,6 +5,7 @@ export interface LibraryVideo {
   path: string
   thumbnail?: string
   category: string
+  kind?: 'audio' | 'video'
 }
 
 // Register files from public/media/videos using paths that start with /media/videos/.

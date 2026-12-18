@@ -1,7 +1,7 @@
 import { Maximize2, Minus, PanelsTopLeft, X } from 'lucide-react'
 import { useEffect, useRef, type Dispatch, type PointerEvent, type PropsWithChildren, type RefObject } from 'react'
-import { titleOf, say, type Locale } from './data'
-import { AppIcon } from './graphics'
+import { say, type Locale } from './data'
+import { useContent, WindowIcon, workspaceTitle } from './cms'
 import type { Frame, WindowAction, WindowState } from './session'
 
 const handles = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] as const
@@ -12,7 +12,8 @@ export function Window({ children, state, active, layer, compact, locale, area, 
   area: RefObject<HTMLElement | null>; dispatch: Dispatch<WindowAction>; onClose: () => void
 }>) {
   const { id, frame, minimized, maximized } = state
-  const title = titleOf(locale, id)
+  const { content } = useContent()
+  const title = workspaceTitle(content, locale, id)
   const drag = useRef<{ x: number; y: number; frame: Frame; handle: Handle } | null>(null)
   const windowRef = useRef<HTMLElement>(null)
   const maximizedOnScreen = maximized || compact
@@ -69,7 +70,7 @@ export function Window({ children, state, active, layer, compact, locale, area, 
   >
     <header className="window-title" onPointerDown={event => begin(event, 'move')} onPointerMove={move} onLostPointerCapture={stop}
       onDoubleClick={event => { if (!compact && !(event.target as HTMLElement).closest('button')) toggle() }}>
-      <AppIcon id={id} size={19} /><h2>{title}</h2>
+      <WindowIcon id={id} size={19} /><h2>{title}</h2>
       <div className="window-controls">
         <button type="button" aria-label={say(locale, 'Minimizar', 'Minimize')} onClick={() => dispatch({ type: 'minimize', id })}><Minus size={15} /></button>
         {!compact && <button type="button" aria-label={maximized ? say(locale, 'Restaurar tamanho', 'Restore size') : say(locale, 'Maximizar', 'Maximize')} onClick={toggle}>

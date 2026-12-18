@@ -4,7 +4,7 @@ Research & Development Edition é a estação de trabalho do portfólio de Thiag
 
 ## Executar localmente
 
-Use Node.js 22.12+ ou 20.19+ com npm.
+Use Node.js 22.15+ com npm para executar a estação e o CMS.
 
 ~~~sh
 npm ci
@@ -12,6 +12,8 @@ npm run dev
 ~~~
 
 Abra a URL exibida pelo Vite. Português é o idioma inicial. O idioma, a aparência e os efeitos são ajustáveis em Configurações.
+
+Para administrar conteúdo, configure a API em um segundo terminal e execute `npm run dev:api`. O [guia do CMS](docs/cms.md) explica autenticação, edição, publicação e backup.
 
 ## Jogos e mídia
 
@@ -39,6 +41,7 @@ Para cadastrar um vídeo na biblioteca, coloque o MP4 ou WebM em `public/media/v
 ~~~sh
 npm run build
 npm test
+npm run test:api
 npx playwright install chromium
 npm run test:e2e
 ~~~
@@ -53,4 +56,4 @@ O Playwright testa a distribuição produzida em `dist/`. Use `PLAYWRIGHT_CHANNE
 - `src/graphics.tsx` e `public/` contêm os vetores da estação. Os ícones auxiliares vêm de Lucide, e Barlow Condensed é distribuída localmente via Fontsource.
 - `src/app.tsx` reúne as ações de sessão, inicialização, aplicativos e interações do CORE. Esses pontos são o lugar para conectar áudio opcional na sequência de uma ação do visitante.
 
-A compilação gera um frontend estático em `dist/`. A estação simula login, terminal, arquivos e energia no navegador. O armazenamento local guarda as preferências de exibição e a marca de visita. O domínio definitivo é `fuzzs.dev`.
+A compilação gera o frontend em `dist/`. O terminal, a energia e o login de visitante fazem parte da simulação. O login administrativo é validado pela API. SQLite e o diretório privado de mídia mantêm o conteúdo compartilhado entre visitantes. O domínio definitivo é `fuzzs.dev`.

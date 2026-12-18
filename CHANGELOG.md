@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18 · Parte 03 · Modo administrador e CMS
+
+- Adicionou autenticação administrativa pelo login manual da estação, com sessões expiráveis, verificação de origem, CSRF e limitação de tentativas no servidor.
+- Adicionou o painel de aplicativos, desktop, arquivos, projetos, perfil, aparência, sistema, publicação e backups. O editor de documentos usa blocos bilíngues e ações predefinidas.
+- Separou o rascunho da versão pública em SQLite. A prévia usa as regras de visibilidade do visitante. A publicação troca o snapshot em uma única transação.
+- Adicionou armazenamento privado, publicação de mídia com requisições Range, associações de arquivos ao visualizador e ao Media Player, exportação JSON e backup de banco e mídia.
+- Build, 14 testes unitários, 2 testes de integração da API e 24 cenários Playwright passaram no Chrome desktop e mobile emulado. A suíte verificou permissões, publicação entre contextos independentes, mídia, persistência após reinício e restauração.
+
 ## 2026-12-17 · Parte 02 · Jogos e Media Player
 
 - Adicionou a pasta Jogos ao desktop e os atalhos para Campo Minado, Cobrinha e FUZZS Media Player ao menu Iniciar.

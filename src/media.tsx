@@ -1,7 +1,8 @@
-import { Film, FolderOpen, LibraryBig, Maximize, Minimize, Pause, Play, Square, Volume2, VolumeX, X } from 'lucide-react'
+import { Film, FolderOpen, LibraryBig, Maximize, Minimize, Music2, Pause, Play, Square, Volume2, VolumeX, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { say, type Locale } from './data'
 import { mediaLibrary, type LibraryVideo } from './media-library'
+import { assetUrl, useContent } from './cms'
 import { readObject } from './recreation'
 import { writeStorage } from './session'
 import './media.css'
@@ -25,7 +26,8 @@ function displayTime(value: number) {
   return hours ? hours + ':' + label : label
 }
 
-export default function MediaPlayer({ locale, background }: { locale: Locale; background: boolean }) {
+export default function MediaPlayer({ locale, background, openId }: { locale: Locale; background: boolean; openId?: string }) {
+  const { content, privateView } = useContent()
   const [settings, setSettings] = useState(settingsFromStorage)
   const [selection, setSelection] = useState<Selection | null>(null)
   const [libraryOpen, setLibraryOpen] = useState(false)
@@ -39,10 +41,25 @@ export default function MediaPlayer({ locale, background }: { locale: Locale; ba
   const video = useRef<FullscreenVideo>(null)
   const serial = useRef(0)
   const t = (pt: string, en: string) => say(locale, pt, en)
+  const ownedFiles = content.files.filter(file => file.kind === 'video' || file.kind === 'audio')
+  const library: LibraryVideo[] = [...mediaLibrary, ...ownedFiles.map(item => ({
+    id: item.id, title: item.name, path: assetUrl(item, privateView), kind: item.kind as 'video' | 'audio',
+    category: item.kind === 'audio' ? t('Áudio', 'Audio') : t('Vídeo', 'Video'),
+  }))]
+  const openClip = openId ? library.find(clip => clip.id === openId) : undefined
+  const audio = Boolean(selection && ('clip' in selection ? selection.clip.kind === 'audio' :
+    selection.file.type.startsWith('audio/') || /\.(mp3|wav|ogg)$/i.test(selection.name)))
 
   useEffect(() => {
     writeStorage(settingsKey, JSON.stringify(settings))
   }, [settings])
+
+  const clipPath = openClip?.path
+  const clipTitle = openClip?.title
+  const clipKind = openClip?.kind
+  useEffect(() => {
+    if (openId && clipPath && clipTitle) choose({ clip: { id: openId, title: clipTitle, path: clipPath, kind: clipKind, category: '' } })
+  }, [openId, clipPath, clipTitle, clipKind])
 
   useEffect(() => {
     const element = video.current
@@ -132,7 +149,7 @@ export default function MediaPlayer({ locale, background }: { locale: Locale; ba
       <button className="bevel" onClick={() => file.current?.click()}><FolderOpen size={17}/>{t('Abrir arquivo', 'Open file')}</button>
       <button className="bevel" aria-expanded={libraryOpen} aria-controls="media-library" onClick={() => setLibraryOpen(value => !value)}><LibraryBig size={16}/>{t('Biblioteca', 'Library')}</button>
       <input className="sr-only" type="file" ref={file} tabIndex={-1} aria-label={t('Selecionar vídeo local', 'Choose local video')}
-        accept="video/*,.mp4,.webm" onChange={event => {
+        accept="video/*,audio/*,.mp4,.webm,.mp3,.wav,.ogg" onChange={event => {
           const chosen = event.currentTarget.files?.[0]
           if (chosen) choose({ file: chosen })
           event.currentTarget.value = ''
@@ -156,13 +173,14 @@ export default function MediaPlayer({ locale, background }: { locale: Locale; ba
           setPlaying(false)
           setIssue(code === 2 ? 'network' : 'unsupported')
         }}/>}
+      {audio && <div className="cms-audio-indicator" aria-label={t('Modo de áudio', 'Audio mode')}><Music2 size={40}/></div>}
       {libraryOpen && <section className="media-library" id="media-library" aria-label={t('Biblioteca de vídeos', 'Video library')}>
         <header><Film size={17}/><strong>{t('Biblioteca de vídeos', 'Video library')}</strong>
           <button className="bevel" aria-label={t('Fechar biblioteca', 'Close library')} onClick={() => setLibraryOpen(false)}><X size={15}/></button>
         </header>
-        {mediaLibrary.length ? <ul>{mediaLibrary.map(clip => <li key={clip.id}>
+        {library.length ? <ul>{library.map(clip => <li key={clip.id}>
           <button className="bevel" onClick={() => choose({ clip })}>
-            {clip.thumbnail ? <img src={clip.thumbnail} alt="" loading="lazy"/> : <Film size={25}/>}
+            {clip.thumbnail ? <img src={clip.thumbnail} alt="" loading="lazy"/> : clip.kind === 'audio' ? <Music2 size={25}/> : <Film size={25}/>}
             <span><strong>{clip.title}</strong><small>{clip.category}</small>{clip.description && <span>{clip.description}</span>}</span>
           </button>
         </li>)}</ul> : <p>{t('Nenhum vídeo cadastrado. Use Abrir arquivo para reproduzir um vídeo do seu dispositivo.', 'The library is empty. Use Open file to play a video from your device.')}</p>}

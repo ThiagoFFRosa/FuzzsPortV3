@@ -13,7 +13,7 @@ npm run dev
 
 Abra a URL exibida pelo Vite. Português é o idioma inicial. O idioma, a aparência e os efeitos são ajustáveis em Configurações.
 
-Para administrar conteúdo, configure a API em um segundo terminal e execute `npm run dev:api`. O [guia do CMS](docs/cms.md) explica autenticação, edição, publicação e backup.
+Para administrar conteúdo, configure a API em um segundo terminal e execute `npm run dev:api`. Se a API estiver indisponível, o portfólio continua acessível com o conteúdo padrão. O [guia do CMS](docs/cms.md) explica autenticação, edição, publicação e backup.
 
 ## Jogos e mídia
 
